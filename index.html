@@ -117,6 +117,8 @@ table.ptbl tbody th .rdate.next{color:var(--accent)}
 .calcOut{margin-top:10px;font-size:15px;font-weight:800;color:var(--txt);line-height:1.7}
 .calcOut .idle{color:var(--dim2);font-weight:600;font-size:12.5px}
 .calcMonths{font-size:12.5px;color:var(--accent);font-weight:800;margin-top:2px}
+.calcMonths .calcCond{font-size:10.5px;font-weight:700;color:var(--dim)}
+.calcMonths.alt{color:var(--txt);font-size:12px}
 .calcNote{font-size:10px;color:var(--dim2);margin-top:8px}
 @media(max-width:520px){.calcOut{font-size:14px}}
 .themebtn{
@@ -386,7 +388,6 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     </div>
     <div class="calcHint" id="calcHint">على أساس محاضرتين في الأسبوع</div>
     <div class="calcOut" id="calcOut"><span class="idle">اكتب عدد المحاضرات وهتلاقي الناتج هنا.</span></div>
-    <div class="calcNote">الشهر = 4.33 أسبوع.</div>
   </section>
 
   <div class="tzrow">
@@ -1157,13 +1158,16 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     }
     var weeks = Math.floor(n / per), rem = n % per;
     var months = (n / per) / 4.33;
+    var months4 = (n / per) / 4;
     var main;
     if(weeks === 0){
       main = n + " " + lecWord(n) + " = " + remPhrase(rem) + " (أقل من أسبوع)";
     } else {
       main = n + " " + lecWord(n) + " = " + weekPhrase(weeks) + (rem ? " + " + remPhrase(rem) : (weeks > 1 ? " كاملة" : ""));
     }
-    elCalcOut.innerHTML = '<div class="calcMain">' + main + '</div><div class="calcMonths">≈ ' + months.toFixed(1) + ' شهر</div>';
+    elCalcOut.innerHTML = '<div class="calcMain">' + main + '</div>' +
+      '<div class="calcMonths">≈ ' + months.toFixed(1) + ' شهر <span class="calcCond">(الشهر = 4.33 أسبوع)</span></div>' +
+      '<div class="calcMonths alt">≈ ' + months4.toFixed(1) + ' شهر <span class="calcCond">(لو الشهر = 4 أسابيع)</span></div>';
   }
   elLecCount.addEventListener("input", updateCalc);
   elPerWeek.addEventListener("input", updateCalc);
