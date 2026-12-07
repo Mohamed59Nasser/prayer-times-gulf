@@ -368,6 +368,23 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
 
   <section class="grid" id="grid"></section>
 
+  <section class="calc" id="calc">
+    <div class="calcTitle">حاسبة المحاضرات</div>
+    <div class="calcInputs">
+      <label class="calcField">
+        <span class="calcLbl">عدد المحاضرات</span>
+        <input class="calcIn" id="lecCount" type="number" inputmode="numeric" min="0" step="1" placeholder="—">
+      </label>
+      <label class="calcField small">
+        <span class="calcLbl">في الأسبوع</span>
+        <input class="calcIn" id="perWeek" type="number" inputmode="numeric" min="1" step="1" value="2">
+      </label>
+    </div>
+    <div class="calcHint" id="calcHint">على أساس محاضرتين في الأسبوع</div>
+    <div class="calcOut" id="calcOut"><span class="idle">اكتب عدد المحاضرات وهتلاقي الناتج هنا.</span></div>
+    <div class="calcNote">الشهر = 4.33 أسبوع.</div>
+  </section>
+
   <div class="tzrow">
     <div class="sec-title" style="margin:0">جدول المواقيت — كل الدول</div>
     <div class="tzswitch" id="pageTz" role="group" aria-label="توقيت المواعيد">
@@ -385,22 +402,6 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   <div class="notes">
     <div>اللافتة الحمرا = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد الإقامة.</div>
   </div>
-  <section class="calc" id="calc">
-    <div class="calcTitle">حاسبة المحاضرات</div>
-    <div class="calcInputs">
-      <label class="calcField">
-        <span class="calcLbl">عدد المحاضرات</span>
-        <input class="calcIn" id="lecCount" type="number" inputmode="numeric" min="0" step="1" placeholder="—">
-      </label>
-      <label class="calcField small">
-        <span class="calcLbl">في الأسبوع</span>
-        <input class="calcIn" id="perWeek" type="number" inputmode="numeric" min="1" step="1" value="2">
-      </label>
-    </div>
-    <div class="calcHint" id="calcHint">على أساس محاضرتين في الأسبوع</div>
-    <div class="calcOut" id="calcOut"><span class="idle">اكتب عدد المحاضرات وهتلاقي الناتج هنا.</span></div>
-    <div class="calcNote">الشهر = 4.33 أسبوع.</div>
-  </section>
   <button class="refresh" id="refreshBtn">تحديث المواقيت</button>
 </div>
 
