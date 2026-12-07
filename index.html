@@ -92,7 +92,8 @@ bdi{unicode-bidi:isolate}
 .card .ours{font-size:8.5px}
 .card.now .ours{color:#ffc9d1}
 .shNext .ours{margin-top:3px;font-size:9.5px}
-.alert .ours{color:var(--dim2)}
+.alert .aline{margin-top:5px}
+.alert .ours{color:var(--dim2);margin-top:0}
 .alert.now .ours{color:rgba(255,255,255,.85)}
 .daytag{font-size:9px;color:var(--accent);font-weight:800;white-space:nowrap}
 .card.now .daytag{color:#ffc9d1}
@@ -849,7 +850,8 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
             fmtTime(w.end, HOME_TZ, false) + nextDayTag(w.end, c, now) + '</span>');
         return "<b>صلاة " + LABEL[w.k] + " في " + c.name + "</b> — " + when + " (باقي " + fmtDur((w.end - now)/60000) + ")" + ours;
       });
-      html = '<div class="ico">🔴</div><div class="txt"><b style="font-size:13.5px">متكلمش دلوقتي</b><br>' + lines.join("<br>") + '</div>';
+      html = '<div class="ico">🔴</div><div class="txt"><b style="font-size:13.5px">متكلمش دلوقتي</b>' +
+        lines.map(function(l){ return '<div class="aline">' + l + '</div>'; }).join('') + '</div>';
       elAlert.className = "alert now";
     } else {
       var best = null;
@@ -865,7 +867,8 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
           " (باقي " + fmtDur((best.n.at - now)/60000) + ")" +
           (best.c.tz === HOME_TZ ? "" : '<span class="ours">' + fmtTime(best.n.at, HOME_TZ, false) + ' بتوقيتنا</span>');
       }
-      html = '<div class="ico">✅</div><div class="txt"><b>مفيش وقت صلاة دلوقتي في أي دولة — كلم براحتك.</b><br>' + soon + '</div>';
+      html = '<div class="ico">✅</div><div class="txt"><b>مفيش وقت صلاة دلوقتي في أي دولة — كلم براحتك.</b>' +
+        (soon ? '<div class="aline">' + soon + '</div>' : '') + '</div>';
       elAlert.className = "alert";
     }
     elAlert.innerHTML = html;
