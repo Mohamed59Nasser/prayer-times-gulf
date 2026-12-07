@@ -224,6 +224,17 @@ table.ptbl td.cellnow{
 }
 table.ptbl td.cellnext{color:var(--accent);font-weight:800}
 
+@media(max-width:520px){
+  table.ptbl{min-width:0;font-size:10.5px}
+  table.ptbl th,table.ptbl td{padding:6px 3px}
+  table.ptbl thead th{font-size:9px;padding:6px 2px}
+  table.ptbl tbody th{font-size:10.5px}
+  table.ptbl tbody th .flagimg{width:16px;vertical-align:-3px;margin-inline-end:3px}
+  table.ptbl tbody th .t{font-size:8.5px}
+  table.ptbl td{font-size:10.5px}
+  .sec-title .hint{display:none}
+}
+
 /* ---------- notes ---------- */
 .notes{margin-top:14px;font-size:11px;color:var(--dim);line-height:1.85}
 .notes b{color:var(--txt)}
