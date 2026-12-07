@@ -88,11 +88,32 @@ bdi{unicode-bidi:isolate}
 .myclock .tz.warn{color:#ff8a8a;font-weight:700}
 .myclock .tz.ok{color:var(--dim2)}
 .tzlbl{font-size:8.5px;color:var(--dim2);font-weight:700;white-space:nowrap}
+.ours{display:block;font-size:9px;color:var(--dim2);font-weight:600;margin-top:1px;line-height:1.5}
+.card .ours{font-size:8.5px}
+.card.now .ours{color:#ffc9d1}
+.shNext .ours{margin-top:3px;font-size:9.5px}
+.alert .ours{color:var(--dim2)}
+.alert.now .ours{color:rgba(255,255,255,.85)}
 .daytag{font-size:9px;color:var(--accent);font-weight:800;white-space:nowrap}
 .card.now .daytag{color:#ffc9d1}
 table.ptbl tbody th .rdate{display:block;font-size:8.5px;font-weight:600;color:var(--dim2);margin-top:1px;direction:rtl}
 table.ptbl tbody th .rdate.next{color:var(--accent)}
 .shAlt{text-align:center;font-size:10px;color:var(--dim2);margin-top:1px}
+/* ---------- lectures calculator ---------- */
+.calc{margin:20px 0 6px;background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.calcTitle{font-size:14px;font-weight:800;color:var(--txt)}
+.calcInputs{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:flex-end}
+.calcField{display:flex;flex-direction:column;gap:4px;flex:1 1 130px}
+.calcField.small{flex:0 0 92px}
+.calcLbl{font-size:11px;color:var(--dim);font-weight:700}
+.calcIn{font:inherit;font-size:16px;font-weight:800;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;direction:ltr;text-align:center}
+.calcIn:focus{outline:2px solid var(--accent);outline-offset:1px}
+.calcHint{font-size:11px;color:var(--dim2);margin-top:8px}
+.calcOut{margin-top:10px;font-size:15px;font-weight:800;color:var(--txt);line-height:1.7}
+.calcOut .idle{color:var(--dim2);font-weight:600;font-size:12.5px}
+.calcMonths{font-size:12.5px;color:var(--accent);font-weight:800;margin-top:2px}
+.calcNote{font-size:10px;color:var(--dim2);margin-top:8px}
+@media(max-width:520px){.calcOut{font-size:14px}}
 .themebtn{
   flex:0 0 auto;
   display:flex;align-items:center;gap:7px;
@@ -332,7 +353,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       <div class="myclock">
         <bdi id="myClock" class="big">--:--:--</bdi>
         <div id="myDate" class="sub">—</div>
-        <div class="tz" id="clockSrc">توقيت القاهرة · بيزامن الوقت…</div>
+        <div class="tz" id="clockSrc" hidden></div>
       </div>
       <button class="themebtn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري">
         <span class="ico" id="themeIco">☀️</span><span class="lbl" id="themeTxt">وضع نهاري</span>
@@ -353,7 +374,6 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       <button type="button" data-mode="local">بتوقيت الدولة</button>
     </div>
   </div>
-  <div class="tznote" id="tzNote">المواعيد تحت بتوقيت القاهرة</div>
   <div class="tblwrap">
     <table class="ptbl" id="tbl">
       <thead id="tblHead"></thead>
@@ -362,12 +382,24 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   </div>
 
   <div class="notes">
-    <div><b>وقت الصلاة في الصفحة دي</b> = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد ما تخلص الإقامة. في الوقت ده الدولة بتاخد لافتة حمرا باسم الصلاة، وبنقولك متكلمهاش.</div>
-    <div><b>مدة الإقامة + الصلاة تقديرية</b> (المصدر بيدّي وقت الأذان بس): الفجر 20 دقيقة · الظهر 15 · العصر 15 · المغرب 10 · العشاء 20. يعني العصر مثلًا أذانه 2:37 → اللافتة الحمرا من 2:22 لحد 3:12. الأرقام دي في أول السكربت (<b>IQAMA_DURATION_MIN</b>) وبتتعدل بسهولة.</div>
-    <div><b>المواقيت</b> من Aladhan API (بتوقيت كل مدينة وطريقة الحساب المعتادة فيها)، ولو النت قطع بتتحسب محليًا على الجهاز وبتتخزن عشان تفضل ظاهرة.</div>
-    <div><b>الساعة</b> بتتظبط من وقت سيرفر الموقع نفسه (من النت) مش من ساعة جهازك، عشان لو ساعة الجهاز غلط — مثلًا فيها توقيت صيفي غلط — الصفحة تفضل مظبوطة. لو النت قطع خالص بترجع لساعة الجهاز وبتقولك كده جنب الساعة.</div>
-    <div><b>المدن:</b> الرياض، دبي، مدينة الكويت، الدوحة، المنامة، مسقط، القاهرة.</div>
+    <div>اللافتة الحمرا = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد الإقامة.</div>
   </div>
+  <section class="calc" id="calc">
+    <div class="calcTitle">حاسبة المحاضرات</div>
+    <div class="calcInputs">
+      <label class="calcField">
+        <span class="calcLbl">عدد المحاضرات</span>
+        <input class="calcIn" id="lecCount" type="number" inputmode="numeric" min="0" step="1" placeholder="—">
+      </label>
+      <label class="calcField small">
+        <span class="calcLbl">في الأسبوع</span>
+        <input class="calcIn" id="perWeek" type="number" inputmode="numeric" min="1" step="1" value="2">
+      </label>
+    </div>
+    <div class="calcHint" id="calcHint">على أساس محاضرتين في الأسبوع</div>
+    <div class="calcOut" id="calcOut"><span class="idle">اكتب عدد المحاضرات وهتلاقي الناتج هنا.</span></div>
+    <div class="calcNote">الشهر = 4.33 أسبوع.</div>
+  </section>
   <button class="refresh" id="refreshBtn">تحديث المواقيت</button>
 </div>
 
@@ -408,11 +440,6 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   function prayerTimeStr(ms, c, mode){ return fmtTime(ms, tzOf(c, mode), false); }
   function modeNote(c, mode){
     return (mode || tzMode) === "eg" ? "المواعيد بتوقيت القاهرة" : ("المواعيد بتوقيت " + c.city);
-  }
-  // وقت بتوقيت القاهرة وبعده وقت الدولة بين قوسين (لو مختلفين)
-  function hisTime(ms, c){
-    var h = fmtTime(ms, HOME_TZ, false), l = fmtTime(ms, c.tz, false);
-    return (h === l) ? h : (h + " عندك (" + l + " بتوقيتهم)");
   }
   function isNextDay(ms, c, now){
     return dayKeyIn(c.tz, new Date(ms)) !== dayKeyIn(c.tz, new Date(now));
@@ -504,15 +531,13 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     if(!el) return;
     if(CLOCK.failed){
       el.className = "tz warn";
-      el.textContent = "توقيت القاهرة · الوقت من ساعة جهازك (مزامنة النت فشلت)";
+      el.hidden = false;
+      el.textContent = "الوقت من ساعة جهازك (مزامنة النت فشلت)";
       el.title = "معرفناش نوصل لوقت النت، فالصفحة ماشية على ساعة الجهاز. لو ساعة جهازك غلط الأوقات هتبقى غلط.";
-    } else if(CLOCK.synced){
-      el.className = "tz ok";
-      el.textContent = "توقيت القاهرة · الوقت من النت ✓";
-      el.title = "الساعة متزامنة مع وقت سيرفر الموقع، مش ساعة الجهاز.";
     } else {
       el.className = "tz";
-      el.textContent = "توقيت القاهرة · بيزامن الوقت…";
+      el.hidden = true;
+      el.textContent = "";
     }
   }
 
@@ -815,10 +840,14 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     if(actives.length){
       var lines = actives.map(function(a){
         var w = a.w, c = a.c;
+        var lbl = (c.tz === HOME_TZ) ? "" : " بتوقيتهم";
         var when = (now < w.at)
-          ? ("الأذان " + hisTime(w.at, c) + "، استنى لحد " + hisTime(w.end, c) + nextDayTag(w.end, c, now))
-          : ("المكالمة تبقى بعد " + hisTime(w.end, c) + nextDayTag(w.end, c, now));
-        return "<b>صلاة " + LABEL[w.k] + " في " + c.name + "</b> — " + when + " (باقي " + fmtDur((w.end - now)/60000) + ")";
+          ? ("الأذان " + fmtTime(w.at, c.tz, false) + "، استنى لحد " + fmtTime(w.end, c.tz, false) + lbl)
+          : ("المكالمة تبقى بعد " + fmtTime(w.end, c.tz, false) + lbl);
+        var ours = (c.tz === HOME_TZ) ? "" :
+          ('<span class="ours">' + (now < w.at ? ("عندك: الأذان " + fmtTime(w.at, HOME_TZ, false) + " · لحد ") : "عندك: المكالمة بعد ") +
+            fmtTime(w.end, HOME_TZ, false) + nextDayTag(w.end, c, now) + '</span>');
+        return "<b>صلاة " + LABEL[w.k] + " في " + c.name + "</b> — " + when + " (باقي " + fmtDur((w.end - now)/60000) + ")" + ours;
       });
       html = '<div class="ico">🔴</div><div class="txt"><b style="font-size:13.5px">متكلمش دلوقتي</b><br>' + lines.join("<br>") + '</div>';
       elAlert.className = "alert now";
@@ -832,8 +861,9 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       var soon = "";
       if(best){
         soon = "أقرب صلاة: <b>" + LABEL[best.n.k] + "</b> في <b>" + best.c.name + "</b> الساعة " +
-          hisTime(best.n.at, best.c) + nextDayTag(best.n.at, best.c, now) +
-          " (باقي " + fmtDur((best.n.at - now)/60000) + ")";
+          fmtTime(best.n.at, best.c.tz, false) + (best.c.tz === HOME_TZ ? "" : " بتوقيتهم") + nextDayTag(best.n.at, best.c, now) +
+          " (باقي " + fmtDur((best.n.at - now)/60000) + ")" +
+          (best.c.tz === HOME_TZ ? "" : '<span class="ours">' + fmtTime(best.n.at, HOME_TZ, false) + ' بتوقيتنا</span>');
       }
       html = '<div class="ico">✅</div><div class="txt"><b>مفيش وقت صلاة دلوقتي في أي دولة — كلم براحتك.</b><br>' + soon + '</div>';
       elAlert.className = "alert";
@@ -874,10 +904,11 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     el.querySelector(".cdate").textContent = fmtDate(now, c.tz, true);
     var pn = el.querySelector(".pn"), pt = el.querySelector(".pt"), tag = el.querySelector(".tag");
     var otherTz = (c.tz !== HOME_TZ) ? ' <span class="tzlbl">بتوقيتهم</span>' : "";
+    var ourTag = function(ms){ return (c.tz === HOME_TZ) ? "" : ('<span class="ours">' + fmtTime(ms, HOME_TZ, false) + ' بتوقيتنا</span>'); };
     if(w){
       el.classList.add("now");
       tag.textContent = "صلاة " + LABEL[w.k] + " دلوقتي";
-      pn.innerHTML = "لحد " + fmtTime(w.end, c.tz, false) + otherTz + nextDayTag(w.end, c, now);
+      pn.innerHTML = "لحد " + fmtTime(w.end, c.tz, false) + otherTz + nextDayTag(w.end, c, now) + ourTag(w.end);
       pt.textContent = "";
     } else {
       el.classList.remove("now");
@@ -885,7 +916,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       var n = nextPrayer(c, st, now);
       if(n){
         // كارت الدولة دايمًا بتوقيت الدولة، ومكتوب جنبه إنه بتوقيتهم
-        pn.innerHTML = LABEL[n.k] + " " + fmtTime(n.at, c.tz, false) + otherTz + nextDayTag(n.at, c, now);
+        pn.innerHTML = LABEL[n.k] + " " + fmtTime(n.at, c.tz, false) + otherTz + nextDayTag(n.at, c, now) + ourTag(n.at);
         pt.textContent = "· باقي " + fmtDur((n.at - now)/60000);
       } else {
         pn.textContent = "—"; pt.textContent = "";
@@ -946,7 +977,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   }
   function openSheet(id){
     openId = id;
-    sheetTzMode = tzMode;   // الشيت يبدأ على نفس وضع الجدول، وبعد كده مستقل
+    sheetTzMode = "local";  // الشيت يبدأ بتوقيت الدولة (وقتهم الأول)، والتبديل جوّاه بيخصه لوحده
     elSheet.classList.add("open");
     elSheet.setAttribute("aria-hidden", "false");
     renderSheet(true);
@@ -974,9 +1005,6 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
         rows += '<tr data-k="' + p.k + '"><td class="pn">' + p.ar + '</td><td class="pv"><bdi>' +
           prayerTimeStr(st.times[p.k], c, sheetTzMode) + '</bdi></td></tr>';
       }
-      var srcTxt = st.src === "api"
-        ? "المواقيت من Aladhan API · طريقة " + c.methodName
-        : "المواقيت محسوبة على الجهاز (طريقة " + c.methodName + ") · مش متوصلة بالسيرفر";
       var sheetToggle = (c.tz === HOME_TZ)
         ? '<div class="tzrow sheet-tzrow"><div class="tznote" id="shTzNote">المواعيد بتوقيت القاهرة</div></div>'
         : '<div class="tzrow sheet-tzrow">' +
@@ -988,7 +1016,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
           '</div>';
       elSheetCard.innerHTML =
         '<div class="shHead"><span class="flag"><img src="' + FLAGS[c.id] + '" alt="علم ' + c.name + '" width="320" height="213"></span>' +
-          '<div><h2>' + c.name + '</h2><div class="shsub">' + c.city + ' · ' + c.tz + '</div></div>' +
+          '<div><h2>' + c.name + '</h2><div class="shsub">' + c.city + '</div></div>' +
           '<button class="close" type="button" aria-label="قفل">✕</button></div>' +
         '<bdi class="shClock" id="shClock">--:--:--</bdi>' +
         '<div class="shAlt" id="shAlt"></div>' +
@@ -997,7 +1025,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
         '<div class="shNext" id="shNext"></div>' +
         sheetToggle +
         '<table class="times"><tbody>' + rows + '</tbody></table>' +
-        '<div class="shSrc">' + srcTxt + '<br>اللافتة الحمرا = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد الإقامة (مدة الإقامة تقديرية: الفجر 20 د · الظهر 15 د · العصر 15 د · المغرب 10 د · العشاء 20 د).</div>';
+        '<div class="shSrc">اللافتة الحمرا = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد الإقامة.</div>';
       elSheetCard.querySelector(".close").addEventListener("click", closeSheet);
     }
 
@@ -1006,8 +1034,9 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     var shAlt = elSheetCard.querySelector("#shAlt");
     if(shAlt){
       if(c.tz === HOME_TZ) shAlt.textContent = "";
-      else shAlt.textContent = fmtTime(now, sheetTzMode === "eg" ? c.tz : HOME_TZ, true) + " " +
-        (sheetTzMode === "eg" ? ("بتوقيت " + c.city) : "بتوقيت القاهرة");
+      else shAlt.textContent = (sheetTzMode === "eg")
+        ? (fmtTime(now, c.tz, true) + " بتوقيتهم")
+        : (fmtTime(now, HOME_TZ, true) + " بتوقيتنا");
     }
     var shDate = elSheetCard.querySelector("#shDate");
     if(shDate) shDate.textContent = fmtDate(now, tzOf(c, sheetTzMode), true);
@@ -1016,14 +1045,16 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       if(w){
         shNext.className = "shNext live";
         shNext.innerHTML = "🔴 <b>دلوقتي وقت صلاة " + LABEL[w.k] + "</b> — متكلمش دلوقتي.<br>" +
-          "الأذان <bdi>" + hisTime(w.at, c) + "</bdi> · المكالمة تبقى بعد <bdi>" + hisTime(w.end, c) +
-          "</bdi>" + nextDayTag(w.end, c, now) + " (باقي " + fmtDur((w.end - now)/60000) + ").";
+          "الأذان <bdi>" + fmtTime(w.at, c.tz, false) + "</bdi> · المكالمة تبقى بعد <bdi>" + fmtTime(w.end, c.tz, false) +
+          "</bdi>" + (c.tz === HOME_TZ ? "" : " بتوقيتهم") + nextDayTag(w.end, c, now) + " (باقي " + fmtDur((w.end - now)/60000) + ")." +
+          (c.tz === HOME_TZ ? "" : '<span class="ours">بتوقيتنا: الأذان ' + fmtTime(w.at, HOME_TZ, false) + ' · لحد ' + fmtTime(w.end, HOME_TZ, false) + '</span>');
       } else {
         shNext.className = "shNext";
         shNext.innerHTML = "الصلاة الجاية: <b>" + LABEL[n.k] + "</b> <bdi>" + prayerTimeStr(n.at, c, sheetTzMode) + "</bdi>" +
-          (sheetTzMode === "eg" && c.tz !== HOME_TZ ? " بتوقيت القاهرة (<bdi>" + fmtTime(n.at, c.tz, false) + "</bdi> بتوقيتهم)" : "") +
+          (tzOf(c, sheetTzMode) === HOME_TZ ? "" : " بتوقيتهم") +
           nextDayTag(n.at, c, now) +
-          " — باقي <b>" + fmtDur((n.at - now)/60000) + "</b>";
+          " — باقي <b>" + fmtDur((n.at - now)/60000) + "</b>" +
+          (tzOf(c, sheetTzMode) === HOME_TZ ? "" : '<span class="ours">' + fmtTime(n.at, HOME_TZ, false) + ' بتوقيتنا</span>');
       }
     }
     var trs = elSheetCard.querySelectorAll("table.times tr");
@@ -1082,6 +1113,53 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   document.addEventListener("visibilitychange", function(){
     if(!document.hidden){ tick(); syncClock(false); refreshAll(false); }
   });
+
+  /* ---------------- lectures calculator ---------------- */
+  var elLecCount = document.getElementById("lecCount");
+  var elPerWeek = document.getElementById("perWeek");
+  var elCalcOut = document.getElementById("calcOut");
+  var elCalcHint = document.getElementById("calcHint");
+
+  function lecWord(n){ return (n >= 3 && n <= 10) ? "محاضرات" : "محاضرة"; }
+  function perPhrase(n){
+    if(n === 1) return "محاضرة واحدة";
+    if(n === 2) return "محاضرتين";
+    return n + " " + lecWord(n);
+  }
+  function weekPhrase(n){
+    if(n === 1) return "أسبوع واحد";
+    if(n === 2) return "أسبوعين";
+    if(n >= 3 && n <= 10) return n + " أسابيع";
+    return n + " أسبوع";
+  }
+  function remPhrase(n){
+    if(n === 1) return "محاضرة واحدة";
+    if(n === 2) return "محاضرتين";
+    return n + " " + lecWord(n);
+  }
+  function updateCalc(){
+    var per = parseInt(elPerWeek.value, 10);
+    if(!isFinite(per) || per < 1) per = 2;
+    elCalcHint.textContent = "على أساس " + perPhrase(per) + " في الأسبوع";
+    var raw = (elLecCount.value || "").trim();
+    var n = parseInt(raw, 10);
+    if(!raw || !isFinite(n) || n < 1){
+      elCalcOut.innerHTML = '<span class="idle">اكتب عدد المحاضرات وهتلاقي الناتج هنا.</span>';
+      return;
+    }
+    var weeks = Math.floor(n / per), rem = n % per;
+    var months = (n / per) / 4.33;
+    var main;
+    if(weeks === 0){
+      main = n + " " + lecWord(n) + " = " + remPhrase(rem) + " (أقل من أسبوع)";
+    } else {
+      main = n + " " + lecWord(n) + " = " + weekPhrase(weeks) + (rem ? " + " + remPhrase(rem) : (weeks > 1 ? " كاملة" : ""));
+    }
+    elCalcOut.innerHTML = '<div class="calcMain">' + main + '</div><div class="calcMonths">≈ ' + months.toFixed(1) + ' شهر</div>';
+  }
+  elLecCount.addEventListener("input", updateCalc);
+  elPerWeek.addEventListener("input", updateCalc);
+  updateCalc();
 
   window.__mtq = {
     state: STATE,
