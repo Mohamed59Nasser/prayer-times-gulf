@@ -153,7 +153,10 @@ bdi{unicode-bidi:isolate}
   box-shadow:0 2px 8px rgba(0,0,0,.35);outline:1px solid rgba(255,255,255,.12);
 }
 @media(min-width:1000px){.card .flag img{width:50px}}
-.card .cname{font-size:13px;font-weight:800;margin-top:2px}
+.card .cname{font-size:13px;font-weight:800;margin-top:2px;line-height:1.35}
+.cityname{font-weight:600;font-size:10.5px;color:var(--dim);white-space:nowrap}
+.card.now .cityname{color:var(--dim)}
+html[data-theme="dark"] .card.now .cityname{color:#ffc9d1}
 .card .ctime{
   font-size:19px;font-weight:800;letter-spacing:.2px;font-variant-numeric:tabular-nums;
   direction:ltr;margin-top:1px;color:var(--txt);
@@ -192,6 +195,22 @@ html[data-theme="dark"] .card.now .next .pn{color:#ff97a3}
 /* ---------- table ---------- */
 .sec-title{font-size:14px;font-weight:800;margin:22px 2px 8px;color:var(--txt)}
 .sec-title .hint{font-size:10.5px;font-weight:500;color:var(--dim2);margin-inline-start:6px}
+.modechip{
+  display:inline-block;margin-top:6px;font-size:10px;font-weight:700;color:var(--accent);
+  background:var(--accentSoft);border:1px solid var(--accent);border-radius:999px;padding:3px 9px;
+}
+.tzrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:22px 2px 8px}
+.tzswitch{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.tzswitch button{
+  background:transparent;border:0;color:var(--dim);font-family:inherit;font-size:11px;font-weight:700;
+  padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;
+}
+.tzswitch button.on{background:var(--accent);color:#04170f}
+html[data-theme="light"] .tzswitch button.on{color:#fff}
+.tznote{font-size:10.5px;color:var(--dim2);margin:0 2px 8px;line-height:1.6}
+.sheet-tzrow{margin:14px 0 4px;justify-content:flex-end}
+.sheet-tzrow .tznote{margin:0;flex:1}
+@media(max-width:520px){.tzswitch button{font-size:10px;padding:6px 8px}}
 .tblwrap{
   background:linear-gradient(170deg,var(--card2),var(--card));
   border:1px solid var(--line);border-radius:var(--radius);
@@ -209,6 +228,7 @@ table.ptbl tbody th{
   background:var(--panel);
 }
 table.ptbl tbody th .flagimg{width:24px;height:auto;border-radius:3px;margin-inline-end:6px;vertical-align:-6px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+table.ptbl tbody th .cityname{font-size:10px;color:var(--dim2)}
 table.ptbl tbody th .t{display:block;font-size:9.5px;font-weight:600;color:var(--dim2);margin-top:1px;direction:ltr;text-align:right}
 table.ptbl tbody tr:last-child th,table.ptbl tbody tr:last-child td{border-bottom:none}
 table.ptbl tbody tr{cursor:pointer}
@@ -231,6 +251,8 @@ table.ptbl td.cellnext{color:var(--accent);font-weight:800}
   table.ptbl tbody th{font-size:10.5px}
   table.ptbl tbody th .flagimg{width:16px;vertical-align:-3px;margin-inline-end:3px}
   table.ptbl tbody th .t{font-size:8.5px}
+  .cityname{font-size:9.5px}
+  table.ptbl tbody th .cityname{display:block;font-size:8.5px;margin-top:1px}
   table.ptbl td{font-size:10.5px}
   .sec-title .hint{display:none}
 }
@@ -297,6 +319,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       <div class="brand">
         <div class="title">مواقيت الصلاة</div>
         <div class="subtitle">دول الخليج ومصر · الوقت عندهم دلوقتي ومتى متكلمش</div>
+        <div class="modechip" id="modeChip">المواعيد بتوقيت القاهرة</div>
       </div>
       <div class="myclock">
         <bdi id="myClock" class="big">--:--:--</bdi>
@@ -315,7 +338,14 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
 
   <section class="grid" id="grid"></section>
 
-  <div class="sec-title">جدول المواقيت — كل الدول <span class="hint">دوس على أي دولة تفتح تفاصيلها</span></div>
+  <div class="tzrow">
+    <div class="sec-title" style="margin:0">جدول المواقيت — كل الدول</div>
+    <div class="tzswitch" role="group" aria-label="توقيت المواعيد">
+      <button type="button" data-mode="eg">بتوقيت مصر (القاهرة)</button>
+      <button type="button" data-mode="local">بتوقيت الدولة</button>
+    </div>
+  </div>
+  <div class="tznote" id="tzNote">المواعيد تحت بتوقيت القاهرة</div>
   <div class="tblwrap">
     <table class="ptbl" id="tbl">
       <thead id="tblHead"></thead>
@@ -356,6 +386,39 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   var WIN_BEFORE = 30*60*1000;
   var WIN_AFTER  = 30*60*1000;
   var HOME_TZ = "Africa/Cairo";
+  var TZKEY = "mtq.tzmode";
+  var tzMode = "eg";   // 'eg' = المواعيد بتوقيت القاهرة · 'local' = بتوقيت كل دولة
+  try{ var savedMode = localStorage.getItem(TZKEY); if(savedMode === "local" || savedMode === "eg") tzMode = savedMode; }catch(e){}
+
+  function tzOf(c){ return tzMode === "eg" ? HOME_TZ : c.tz; }
+  function prayerTimeStr(ms, c){ return fmtTime(ms, tzOf(c), false); }
+  function modeNote(c){
+    return tzMode === "eg" ? "المواعيد بتوقيت القاهرة" : ("المواعيد بتوقيت " + c.city);
+  }
+  function syncModeUI(){
+    var btns = document.querySelectorAll(".tzswitch button");
+    for(var i=0;i<btns.length;i++){
+      var on = btns[i].getAttribute("data-mode") === tzMode;
+      if(on) btns[i].classList.add("on"); else btns[i].classList.remove("on");
+    }
+    var chip = document.getElementById("modeChip");
+    if(chip) chip.textContent = tzMode === "eg" ? "المواعيد بتوقيت القاهرة" : "المواعيد بتوقيت كل دولة";
+    var note = document.getElementById("tzNote");
+    if(note) note.textContent = tzMode === "eg"
+      ? "المواعيد في الجدول بتوقيت القاهرة (نفس ساعة الهيدر فوق) — مش بتوقيت الدولة نفسها"
+      : "المواعيد في الجدول بتوقيت كل دولة (زي الساعة اللي على كارت الدولة)";
+  }
+  function setMode(m){
+    tzMode = (m === "local") ? "local" : "eg";
+    try{ localStorage.setItem(TZKEY, tzMode); }catch(e){}
+    syncModeUI();
+    tick();
+    if(openId) renderSheet(true);
+  }
+  document.addEventListener("click", function(e){
+    var b = (e.target && e.target.closest) ? e.target.closest(".tzswitch button") : null;
+    if(b) setMode(b.getAttribute("data-mode"));
+  });
 
   var COUNTRIES = [
     {id:"sa", name:"السعودية",  city:"الرياض",       flag:"🇸🇦", lat:24.7136, lng:46.6753, tz:"Asia/Riyadh",  method:4,  calc:"UmmAlQura", methodName:"أم القرى"},
@@ -658,7 +721,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       b.innerHTML =
         '<div class="tag">صلاة ' + '…' + ' دلوقتي</div>' +
         '<div class="flag"><img src="' + FLAGS[c.id] + '" alt="علم ' + c.name + '" width="320" height="213"></div>' +
-        '<div class="cname">' + c.name + '</div>' +
+        '<div class="cname">' + c.name + ' <span class="cityname">— ' + c.city + '</span></div>' +
         '<bdi class="ctime">--:--:--</bdi>' +
         '<div class="cdate">—</div>' +
         '<div class="next"><span class="pn"></span> <bdi class="pt"></bdi></div>';
@@ -685,7 +748,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       tag.textContent = "صلاة … دلوقتي";
       var n = nextPrayer(c, st, now);
       if(n){
-        pn.textContent = LABEL[n.k] + " " + fmtTime(n.at, c.tz, false);
+        pn.textContent = LABEL[n.k] + " " + fmtTime(n.at, c.tz, false);   // كارت الدولة دايمًا بتوقيت الدولة
         pt.textContent = "· باقي " + fmtCountdown(n.at - now);
       } else {
         pn.textContent = "—"; pt.textContent = "";
@@ -714,14 +777,14 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       var w = activesMap[c.id];
       var n = nextPrayer(c, st, now);
       html += '<tr data-id="' + c.id + '">' +
-        '<th scope="row"><img class="flagimg" src="' + FLAGS[c.id] + '" alt="" width="320" height="213">' + c.name +
+        '<th scope="row"><img class="flagimg" src="' + FLAGS[c.id] + '" alt="" width="320" height="213">' + c.name + ' <span class="cityname">— ' + c.city + '</span>' +
           '<span class="t"><bdi>' + fmtTime(now, c.tz, true) + '</bdi></span></th>';
       for(var j=0;j<PRAYERS.length;j++){
         var p = PRAYERS[j], cls = [];
         if(p.k === "sunrise") cls.push("sunrise");
         if(w && w.k === p.k) cls.push("cellnow");
         else if(n && n.k === p.k && !n.tomorrow) cls.push("cellnext");
-        html += '<td data-k="' + p.k + '" class="' + cls.join(" ") + '"><bdi>' + fmtTime(st.times[p.k], c.tz, false) + '</bdi></td>';
+        html += '<td data-k="' + p.k + '" class="' + cls.join(" ") + '"><bdi>' + prayerTimeStr(st.times[p.k], c) + '</bdi></td>';
       }
       html += "</tr>";
     }
@@ -767,7 +830,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       for(var i=0;i<PRAYERS.length;i++){
         var p = PRAYERS[i];
         rows += '<tr data-k="' + p.k + '"><td class="pn">' + p.ar + '</td><td class="pv"><bdi>' +
-          fmtTime(st.times[p.k], c.tz, false) + '</bdi></td></tr>';
+          prayerTimeStr(st.times[p.k], c) + '</bdi></td></tr>';
       }
       var srcTxt = st.src === "api"
         ? "المواقيت من Aladhan API · طريقة " + c.methodName
@@ -780,9 +843,17 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
         '<div class="shDate" id="shDate">—</div>' +
         '<div class="shHijri">' + (st.hijri ? st.hijri + " هـ" : fmtHijri(now, c.tz)) + '</div>' +
         '<div class="shNext" id="shNext"></div>' +
+        '<div class="tzrow sheet-tzrow">' +
+          '<div class="tznote" id="shTzNote">' + modeNote(c) + '</div>' +
+          '<div class="tzswitch" role="group" aria-label="توقيت المواعيد">' +
+            '<button type="button" data-mode="eg">بتوقيت مصر</button>' +
+            '<button type="button" data-mode="local">بتوقيت ' + c.city + '</button>' +
+          '</div>' +
+        '</div>' +
         '<table class="times"><tbody>' + rows + '</tbody></table>' +
         '<div class="shSrc">' + srcTxt + '<br>وقت الصلاة هنا = من 30 دقيقة قبل الأذان لحد 30 دقيقة بعده.</div>';
       elSheetCard.querySelector(".close").addEventListener("click", closeSheet);
+      syncModeUI();
     }
 
     var shClock = elSheetCard.querySelector("#shClock");
@@ -798,7 +869,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
           "</bdi> بتوقيتهم (باقي " + fmtCountdown(w.end - now) + ").";
       } else {
         shNext.className = "shNext";
-        shNext.innerHTML = "الصلاة الجاية: <b>" + LABEL[n.k] + "</b> <bdi>" + fmtTime(n.at, c.tz, false) + "</bdi>" +
+        shNext.innerHTML = "الصلاة الجاية: <b>" + LABEL[n.k] + "</b> <bdi>" + prayerTimeStr(n.at, c) + "</bdi>" +
           (n.tomorrow ? " (بكره)" : "") + " — باقي <b>" + fmtCountdown(n.at - now) + "</b>";
       }
     }
@@ -833,6 +904,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   /* ---------------- boot ---------------- */
   buildCards();
   buildTableHead();
+  syncModeUI();
   tick();
   setInterval(tick, 1000);
 
