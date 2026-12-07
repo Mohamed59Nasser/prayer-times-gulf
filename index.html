@@ -354,7 +354,8 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   </div>
 
   <div class="notes">
-    <div><b>وقت الصلاة في الصفحة دي</b> = من 30 دقيقة قبل الأذان لحد 30 دقيقة بعده (عشان الإقامة والاستعداد). في الوقت ده الدولة بتاخد لافتة حمرا باسم الصلاة، وبنقولك متكلمهاش.</div>
+    <div><b>وقت الصلاة في الصفحة دي</b> = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد ما تخلص الإقامة. في الوقت ده الدولة بتاخد لافتة حمرا باسم الصلاة، وبنقولك متكلمهاش.</div>
+    <div><b>مدة الإقامة + الصلاة تقديرية</b> (المصدر بيدّي وقت الأذان بس): الفجر 20 دقيقة · الظهر 15 · العصر 15 · المغرب 10 · العشاء 20. يعني العصر مثلًا أذانه 2:37 → اللافتة الحمرا من 2:22 لحد 3:12. الأرقام دي في أول السكربت (<b>IQAMA_DURATION_MIN</b>) وبتتعدل بسهولة.</div>
     <div><b>المواقيت</b> من Aladhan API (بتوقيت كل مدينة وطريقة الحساب المعتادة فيها)، ولو النت قطع بتتحسب محليًا على الجهاز وبتتخزن عشان تفضل ظاهرة.</div>
     <div><b>المدن:</b> الرياض، دبي، مدينة الكويت، الدوحة، المنامة، مسقط، القاهرة.</div>
   </div>
@@ -383,8 +384,11 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   ];
   var PRAYER_KEYS = ["fajr","dhuhr","asr","maghrib","isha"];
   var LABEL = {fajr:"الفجر",dhuhr:"الظهر",asr:"العصر",maghrib:"المغرب",isha:"العشاء"};
-  var WIN_BEFORE = 30*60*1000;
-  var WIN_AFTER  = 30*60*1000;
+  // ---- نافذة وقت الصلاة (كل الأرقام بالدقايق، عدّلها من هنا) ----
+  var WIN_BEFORE_MIN     = 15;   // قبل الأذان بكام دقيقة
+  var WIN_AFTER_IQAMA_MIN = 20;  // بعد ما تخلص الإقامة/الجماعة بكام دقيقة
+  // تقدير مدة الإقامة + الصلاة من الأذان لآخر الجماعة (المصدر بيدّي وقت الأذان بس)
+  var IQAMA_DURATION_MIN = { fajr:20, dhuhr:15, asr:15, maghrib:10, isha:20 };
   var HOME_TZ = "Africa/Cairo";
   var TZKEY = "mtq.tzmode";
   var tzMode = "eg";   // 'eg' = المواعيد بتوقيت القاهرة · 'local' = بتوقيت كل دولة
@@ -624,13 +628,18 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     });
   }
 
+  function prayerWindow(k, at){
+    var dur = IQAMA_DURATION_MIN[k] || 15;
+    return {k:k, at:at, start: at - WIN_BEFORE_MIN*60000, end: at + (dur + WIN_AFTER_IQAMA_MIN)*60000};
+  }
   function activeWindow(c, st, now){
     if(!st || !st.times) return null;
     var best = null, bestDist = Infinity;
-    function consider(k, t){
-      if(now >= t - WIN_BEFORE && now < t + WIN_AFTER){
-        var dist = Math.abs(now - t);
-        if(dist < bestDist){ bestDist = dist; best = {k:k, at:t, start:t - WIN_BEFORE, end:t + WIN_AFTER}; }
+    function consider(k, at){
+      var w = prayerWindow(k, at);
+      if(now >= w.start && now < w.end){
+        var dist = Math.abs(now - at);
+        if(dist < bestDist){ bestDist = dist; best = w; }
       }
     }
     for(var i=0;i<PRAYER_KEYS.length;i++) consider(PRAYER_KEYS[i], st.times[PRAYER_KEYS[i]]);
@@ -851,7 +860,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
           '</div>' +
         '</div>' +
         '<table class="times"><tbody>' + rows + '</tbody></table>' +
-        '<div class="shSrc">' + srcTxt + '<br>وقت الصلاة هنا = من 30 دقيقة قبل الأذان لحد 30 دقيقة بعده.</div>';
+        '<div class="shSrc">' + srcTxt + '<br>اللافتة الحمرا = من 15 دقيقة قبل الأذان لحد 20 دقيقة بعد الإقامة (مدة الإقامة تقديرية: الفجر 20 د · الظهر 15 د · العصر 15 د · المغرب 10 د · العشاء 20 د).</div>';
       elSheetCard.querySelector(".close").addEventListener("click", closeSheet);
       syncModeUI();
     }
