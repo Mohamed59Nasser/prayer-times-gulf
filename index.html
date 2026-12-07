@@ -869,8 +869,11 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
           "</bdi> بتوقيتهم (باقي " + fmtCountdown(w.end - now) + ").";
       } else {
         shNext.className = "shNext";
-        shNext.innerHTML = "الصلاة الجاية: <b>" + LABEL[n.k] + "</b> <bdi>" + prayerTimeStr(n.at, c) + "</bdi>" +
-          (n.tomorrow ? " (بكره)" : "") + " — باقي <b>" + fmtCountdown(n.at - now) + "</b>";
+        var atShown = prayerTimeStr(n.at, c), atLocal = fmtTime(n.at, c.tz, false);
+        shNext.innerHTML = "الصلاة الجاية: <b>" + LABEL[n.k] + "</b> <bdi>" + atShown + "</bdi>" +
+          (n.tomorrow ? " (بكره)" : "") +
+          (tzMode === "eg" ? " بتوقيت القاهرة (<bdi>" + atLocal + "</bdi> بتوقيتهم)" : "") +
+          " — باقي <b>" + fmtCountdown(n.at - now) + "</b>";
       }
     }
     var trs = elSheetCard.querySelectorAll("table.times tr");
