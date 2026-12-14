@@ -14,7 +14,9 @@
     ".ccWrap{display:flex;flex-direction:column;gap:6px;min-width:0}",
     ".ccWrap>.card{width:100%}",
     ".ccWrap .ccField{width:100%;padding:6px 7px;border-radius:11px;background:var(--card2);border:1px solid var(--line);gap:3px}",
-    ".ccWrap .ccField input{font-size:14px;font-weight:800;text-align:center}",
+    ".ccWrap .ccField input{font-family:inherit;font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}",
+    ".usdBar .usdField input{font-family:inherit;font-variant-numeric:tabular-nums}",
+    ".ccWrap .ccField .fxSym,.usdBar .fxSym{font-family:inherit;white-space:nowrap}",
     ".ccWrap .ccField .fxSym{font-size:9px}",
     ".ccRate{margin:0;text-align:center;font-size:8.5px;line-height:1.35;color:var(--dim2);direction:ltr}",
     ".ccRate bdi{font-variant-numeric:tabular-nums}",
@@ -86,6 +88,24 @@
     if (grid.parentNode) grid.parentNode.insertBefore(bar, grid.nextSibling);
 
     if (fxSec.parentNode) fxSec.parentNode.removeChild(fxSec);
+
+    // Show full currency names beside each amount, retaining short symbols on the rate line.
+    var names = {eg:"جنيه مصري",sa:"ريال سعودي",ae:"درهم إماراتي",kw:"دينار كويتي",qa:"ريال قطري",bh:"دينار بحريني",om:"ريال عماني",usd:"دولار أمريكي"};
+    Object.keys(names).forEach(function (id) {
+      var row = fxRows.querySelector('.fxRow[data-id="' + id + '"]');
+      var unit = row && row.querySelector(".fxIn .fxSym");
+      if (unit) unit.textContent = names[id];
+    });
+
+    // Treat a fully cleared amount as zero, and keep every linked field at zero.
+    if (!document.__ccZeroOnEmpty) {
+      document.__ccZeroOnEmpty = true;
+      document.addEventListener("input", function (event) {
+        var input = event.target;
+        if (!input || !input.classList || !input.classList.contains("fxAmount") || input.value.trim() !== "") return;
+        fxRows.querySelectorAll(".fxAmount").forEach(function (field) { field.value = "0"; });
+      }, true);
+    }
     return true;
   }
 
