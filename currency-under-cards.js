@@ -98,13 +98,29 @@
       if (unit) unit.textContent = names[id];
     });
 
-    // Treat a fully cleared amount as zero, and keep every linked field at zero.
-    if (!document.__ccZeroOnEmpty) {
-      document.__ccZeroOnEmpty = true;
+    // Keep a cleared source blank everywhere; normalize redundant leading zeros
+    // before the page's own input handler recalculates the linked amounts.
+    if (!document.__ccBlankAndCleanInput) {
+      document.__ccBlankAndCleanInput = true;
       document.addEventListener("input", function (event) {
         var input = event.target;
-        if (!input || !input.classList || !input.classList.contains("fxAmount") || input.value.trim() !== "") return;
-        document.querySelectorAll(".fxAmount").forEach(function (field) { field.value = "0"; });
+        if (!input || !input.classList || !input.classList.contains("fxAmount")) return;
+        if (input.value.trim() === "") {
+          document.querySelectorAll(".fxAmount").forEach(function (field) { field.value = ""; });
+          return;
+        }
+        var before = input.value;
+        var cleaned = before
+          .replace(/^[0٠]+(?=[0-9٠-٩۰-۹])/u, "")
+          .replace(/^[0٠]+(?=[.\u066B])/u, "");
+        if (cleaned !== before) {
+          var pos = input.selectionStart;
+          input.value = cleaned;
+          if (typeof pos === "number" && input.setSelectionRange) {
+            var nextPos = Math.max(0, pos - (before.length - cleaned.length));
+            input.setSelectionRange(nextPos, nextPos);
+          }
+        }
       }, true);
     }
     return true;
