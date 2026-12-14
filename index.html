@@ -346,6 +346,34 @@ table.times tr.cur td.pn,table.times tr.cur td.pv{color:var(--accent)}
 table.times tr.prayernow td{background:var(--dangerSoft)}
 table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger);font-weight:800}
 .shSrc{margin-top:12px;font-size:10px;color:var(--dim2);line-height:1.75}
+/* ---------------- currency bars (USD ⇄ عملة البلد) ---------------- */
+.fx{margin:18px 0 6px;background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.fxTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fxTitle{font-size:14px;font-weight:800;color:var(--txt)}
+.fxRefresh{font:inherit;font-size:10.5px;font-weight:800;color:var(--accent);background:var(--accentSoft);border:1px solid transparent;border-radius:999px;padding:5px 10px;cursor:pointer}
+.fxRefresh:active{transform:scale(.97)}
+.fxSub{font-size:11px;color:var(--dim2);margin-top:5px;line-height:1.6}
+.fxAll{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:7px 10px}
+.fxAllLbl{font-size:11.5px;font-weight:700;color:var(--dim);white-space:nowrap}
+.fxAll .fxIn{flex:1 1 90px;max-width:340px}
+.fxRows{margin-top:9px;display:flex;flex-direction:column;gap:7px}
+.fxRow{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;flex-wrap:wrap}
+.fxCtry{display:flex;align-items:center;gap:6px;flex:1 1 96px;min-width:96px}
+.fxCtry img{width:21px;height:14px;border-radius:3px;object-fit:cover;display:block}
+.fxName{font-size:12px;font-weight:800;color:var(--txt)}
+.fxCode{font-size:9.5px;font-weight:800;color:var(--dim2);letter-spacing:.5px}
+.fxPair{display:flex;align-items:center;gap:5px;flex:2 1 210px;min-width:0}
+.fxIn{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:5px 7px;flex:1 1 80px;min-width:0}
+.fxIn input{font:inherit;font-size:13.5px;font-weight:800;color:var(--txt);background:transparent;border:0;outline:0;width:100%;min-width:0;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;padding:0}
+.fxIn input::placeholder{color:var(--dim2);font-weight:700}
+.fxIn:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.fxSym{font-size:10px;font-weight:800;color:var(--dim2);white-space:nowrap;flex:0 0 auto}
+.fxEq{color:var(--dim2);font-size:11px;font-weight:800;flex:0 0 auto}
+.fxRate{flex:1 1 100%;font-size:9.5px;color:var(--dim2);line-height:1.5;margin-top:1px}
+.fxMeta{margin-top:9px;font-size:10px;color:var(--dim2);line-height:1.7}
+.fxMeta.warn{color:var(--danger)}
+@media(max-width:520px){.fx{padding:12px}.fxRow{padding:6px 8px;gap:5px}.fxCtry{flex:0 0 auto;min-width:0;gap:5px}.fxName{font-size:11.5px}.fxCode{font-size:8.5px}.fxPair{flex:1 1 120px;gap:4px}.fxIn{padding:5px 5px}.fxIn input{font-size:12.5px}.fxSym{font-size:9px}.fxRate{font-size:9px;margin-top:0}}
+@media(min-width:900px){.fxRows{display:grid;grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -373,6 +401,20 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   </header>
 
   <section class="grid" id="grid"></section>
+
+  <section class="fx" id="fx">
+    <div class="fxTop">
+      <div class="fxTitle">حاسبة العملة</div>
+      <button class="fxRefresh" id="fxRefresh" type="button">تحديث الأسعار</button>
+    </div>
+    <div class="fxSub">اكتب بالدولار أو بعملة البلد، والرقم التاني بيتحسب لوحده.</div>
+    <label class="fxAll">
+      <span class="fxAllLbl">املأ الكل بالدولار</span>
+      <span class="fxIn"><span class="fxSym">$</span><input id="fxAll" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="املأ كل الدول بمبلغ بالدولار"></span>
+    </label>
+    <div class="fxRows" id="fxRows"></div>
+    <div class="fxMeta" id="fxMeta">بجيب سعر الصرف…</div>
+  </section>
 
   <section class="calc" id="calc">
     <div class="calcTitle">حاسبة المحاضرات</div>
@@ -1172,6 +1214,244 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   elLecCount.addEventListener("input", updateCalc);
   elPerWeek.addEventListener("input", updateCalc);
   updateCalc();
+
+  /* ---------------- currency: الدولار ⇄ عملة كل بلد ---------------- */
+  var CUR = {
+    eg:{code:"EGP", sym:"ج.م"},
+    sa:{code:"SAR", sym:"ر.س"},
+    ae:{code:"AED", sym:"د.إ"},
+    kw:{code:"KWD", sym:"د.ك"},
+    qa:{code:"QAR", sym:"ر.ق"},
+    bh:{code:"BHD", sym:"د.ب"},
+    om:{code:"OMR", sym:"ر.ع"}
+  };
+  var FX_KEY = "mtq.fx";
+  var FX_TTL = 30*60*1000;
+  // مصادر مجانية من غير مفتاح، بالترتيب: لو الأول وقع نجرّب التاني
+  var FX_URLS = [
+    {name:"open.er-api.com", kind:"erapi", url:"https://open.er-api.com/v6/latest/USD"},
+    {name:"currency-api", kind:"fawaz", url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"},
+    {name:"currency-api", kind:"fawaz", url:"https://latest.currency-api.pages.dev/v1/currencies/usd.json"}
+  ];
+  var FX = {rates:null, ts:0, src:"", prec:"min", busy:false, failed:false};
+  var fxRows = {};
+
+  var elFxRows = document.getElementById("fxRows");
+  var elFxAll = document.getElementById("fxAll");
+  var elFxMeta = document.getElementById("fxMeta");
+  var elFxRefresh = document.getElementById("fxRefresh");
+
+  function fxDecimals(code){ return (code === "KWD" || code === "BHD" || code === "OMR") ? 3 : 2; }
+  function fxFmt(n, code){
+    if(!isFinite(n)) return "";
+    var d = code ? fxDecimals(code) : 2;
+    try{
+      return new Intl.NumberFormat("en-US", {maximumFractionDigits:d, minimumFractionDigits:0}).format(n);
+    }catch(e){ return String(Math.round(n*Math.pow(10,d))/Math.pow(10,d)); }
+  }
+  // بيقبل أرقام عربي وإنجليزي وفواصل
+  function fxParse(str){
+    if(str === null || str === undefined) return NaN;
+    var s = String(str)
+      .replace(/[٠-٩]/g, function(ch){ return String(ch.charCodeAt(0) - 0x0660); })
+      .replace(/[۰-۹]/g, function(ch){ return String(ch.charCodeAt(0) - 0x06F0); })
+      .replace(/[,\s\u066C\u060C]/g, "")
+      .replace(/\u066B/g, ".");
+    if(s === "" || s === "." || s === "-" || !/^-?\d*\.?\d*$/.test(s)) return NaN;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function fxRate(id){
+    var cur = CUR[id];
+    if(!FX.rates || !cur) return NaN;
+    var r = FX.rates[cur.code];
+    return (typeof r === "number" && r > 0) ? r : NaN;
+  }
+
+  function buildFx(){
+    var frag = document.createDocumentFragment();
+    COUNTRIES.forEach(function(c){
+      var cur = CUR[c.id];
+      if(!cur) return;
+      var row = document.createElement("div");
+      row.className = "fxRow";
+      row.setAttribute("data-id", c.id);
+      row.innerHTML =
+        '<div class="fxCtry"><img src="' + FLAGS[c.id] + '" alt="" width="320" height="213">' +
+          '<span class="fxName">' + c.name + '</span><span class="fxCode">' + cur.code + '</span></div>' +
+        '<div class="fxPair">' +
+          '<label class="fxIn"><span class="fxSym">$</span>' +
+            '<input class="fxUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="مبلغ بالدولار — ' + c.name + '"></label>' +
+          '<span class="fxEq">=</span>' +
+          '<label class="fxIn">' +
+            '<input class="fxLoc" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="مبلغ بعملة ' + c.name + '">' +
+            '<span class="fxSym">' + cur.sym + '</span></label>' +
+        '</div>' +
+        '<div class="fxRate">1$ = <bdi class="fxR">—</bdi> ' + cur.sym + '</div>';
+      var usd = row.querySelector(".fxUsd"), loc = row.querySelector(".fxLoc"), rateEl = row.querySelector(".fxR");
+      fxRows[c.id] = {usd:usd, loc:loc, rateEl:rateEl};
+      usd.addEventListener("input", function(){ fxFromUsd(c.id); });
+      loc.addEventListener("input", function(){ fxFromLoc(c.id); });
+      frag.appendChild(row);
+    });
+    elFxRows.appendChild(frag);
+  }
+
+  function fxFromUsd(id){
+    var r = fxRows[id];
+    if(!r) return;
+    var rate = fxRate(id), v = fxParse(r.usd.value);
+    r.loc.value = (isFinite(rate) && isFinite(v)) ? fxFmt(v * rate, CUR[id].code) : "";
+  }
+  function fxFromLoc(id){
+    var r = fxRows[id];
+    if(!r) return;
+    var rate = fxRate(id), v = fxParse(r.loc.value);
+    r.usd.value = (isFinite(rate) && isFinite(v)) ? fxFmt(v / rate, "USD") : "";
+  }
+  function fxRecalc(){
+    COUNTRIES.forEach(function(c){ if(fxRows[c.id]) fxFromUsd(c.id); });
+  }
+  function fxPaintRates(){
+    COUNTRIES.forEach(function(c){
+      var r = fxRows[c.id];
+      if(!r) return;
+      var rate = fxRate(c.id);
+      r.rateEl.textContent = isFinite(rate) ? fxFmt(rate, CUR[c.id].code) : "—";
+      r.loc.disabled = !isFinite(rate);
+    });
+  }
+  function fxPaintMeta(){
+    if(!elFxMeta) return;
+    if(!FX.rates){
+      elFxMeta.className = "fxMeta warn";
+      elFxMeta.textContent = FX.failed
+        ? "مش قادر أجيب سعر الصرف دلوقتي — المحوّل هيشتغل أول ما النت يرجع."
+        : "بجيب سعر الصرف…";
+      return;
+    }
+    var today = dayKeyIn(HOME_TZ, new Date(FX.ts)) === dayKeyIn(HOME_TZ, new Date(nowMs()));
+    var when;
+    if(FX.prec === "day") when = fmtDate(FX.ts, HOME_TZ, false);
+    else when = (today ? ("النهاردة " + fmtTime(FX.ts, HOME_TZ, false)) : (fmtDate(FX.ts, HOME_TZ, false) + " " + fmtTime(FX.ts, HOME_TZ, false)));
+    var suffix = (FX.prec === "day") ? "" : " بتوقيت القاهرة";
+    if(FX.failed){
+      elFxMeta.className = "fxMeta warn";
+      elFxMeta.textContent = "مش قادر أوصل لمصدر الأسعار دلوقتي — بستخدم آخر أسعار محفوظة (" + when + suffix + ").";
+    } else {
+      elFxMeta.className = "fxMeta";
+      elFxMeta.textContent = "سعر الصرف محدّث: " + when + suffix + " · المصدر: " + FX.src;
+    }
+  }
+  function fxStore(){
+    try{ localStorage.setItem(FX_KEY, JSON.stringify({ts:FX.ts, src:FX.src, prec:FX.prec, rates:FX.rates})); }catch(e){}
+  }
+  function fxLoad(){
+    try{
+      var raw = localStorage.getItem(FX_KEY);
+      if(!raw) return false;
+      var o = JSON.parse(raw);
+      if(!o || !o.rates || !o.ts) return false;
+      FX.rates = o.rates; FX.ts = o.ts; FX.src = o.src || "أسعار محفوظة"; FX.prec = o.prec || "min";
+      return true;
+    }catch(e){ return false; }
+  }
+  function fxNormalize(kind, data){
+    var out = {}, k;
+    if(kind === "erapi"){
+      if(!data || data.result !== "success" || !data.rates) return null;
+      for(k in data.rates){ if(Object.prototype.hasOwnProperty.call(data.rates, k)) out[k.toUpperCase()] = data.rates[k]; }
+      return {rates:out, ts:(data.time_last_update_unix ? data.time_last_update_unix * 1000 : Date.now()), prec:"min"};
+    }
+    if(kind === "fawaz"){
+      var src = data && data.usd;
+      if(!src) return null;
+      for(k in src){ if(Object.prototype.hasOwnProperty.call(src, k)) out[k.toUpperCase()] = src[k]; }
+      var d = data.date ? Date.parse(data.date + "T00:00:00Z") : NaN;
+      return {rates:out, ts:(isFinite(d) ? d : Date.now()), prec:"day"};
+    }
+    return null;
+  }
+  function fxFetchUrl(item){
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
+    var opts = {cache:"no-store"};
+    if(ctrl) opts.signal = ctrl.signal;
+    return fetch(item.url, opts).then(function(r){
+      if(timer) clearTimeout(timer);
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }, function(err){ if(timer) clearTimeout(timer); throw err; }).then(function(data){
+      var norm = fxNormalize(item.kind, data);
+      if(!norm) throw new Error("bad payload");
+      return {norm:norm, name:item.name};
+    });
+  }
+  function fxFetch(){
+    if(FX.busy) return Promise.resolve();
+    FX.busy = true;
+    var i = 0;
+    function attempt(){
+      if(i >= FX_URLS.length) return Promise.reject(new Error("every rate source failed"));
+      var item = FX_URLS[i++];
+      return fxFetchUrl(item).catch(function(){ return attempt(); });
+    }
+    return attempt().then(function(res){
+      FX.busy = false; FX.failed = false;
+      FX.rates = res.norm.rates; FX.ts = res.norm.ts; FX.src = res.name; FX.prec = res.norm.prec || "min";
+      fxStore(); fxPaintRates(); fxRecalc(); fxPaintMeta();
+    }, function(){
+      FX.busy = false; FX.failed = true;
+      fxPaintRates(); fxPaintMeta();
+    });
+  }
+
+  if(elFxAll){
+    elFxAll.addEventListener("input", function(){
+      var v = elFxAll.value;
+      COUNTRIES.forEach(function(c){
+        var r = fxRows[c.id];
+        if(!r) return;
+        r.usd.value = v;
+        fxFromUsd(c.id);
+      });
+    });
+  }
+  if(elFxRefresh){
+    elFxRefresh.addEventListener("click", function(){
+      var b = this;
+      b.textContent = "بحدّث…";
+      fxFetch().then(function(){
+        b.textContent = FX.failed ? "فشل التحديث" : "تم ✓";
+        setTimeout(function(){ b.textContent = "تحديث الأسعار"; }, 1600);
+      });
+    });
+  }
+  window.addEventListener("online", function(){ fxFetch(); });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && (Date.now() - FX.ts) > FX_TTL) fxFetch();
+  });
+
+  buildFx();
+  if(fxLoad()){ fxPaintRates(); fxPaintMeta(); }
+  fxFetch();
+  setInterval(fxFetch, FX_TTL);
+
+  window.__mtqFx = {
+    state: FX,
+    rate: fxRate,
+    parse: fxParse,
+    fmt: fxFmt,
+    fetch: fxFetch,
+    values: function(){
+      var out = {};
+      COUNTRIES.forEach(function(c){
+        var r = fxRows[c.id];
+        if(r) out[c.id] = {code:CUR[c.id].code, usd:r.usd.value, local:r.loc.value, rate:fxRate(c.id)};
+      });
+      return out;
+    }
+  };
 
   window.__mtq = {
     state: STATE,
