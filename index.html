@@ -353,27 +353,22 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
 .fxRefresh{font:inherit;font-size:10.5px;font-weight:800;color:var(--accent);background:var(--accentSoft);border:1px solid transparent;border-radius:999px;padding:5px 10px;cursor:pointer}
 .fxRefresh:active{transform:scale(.97)}
 .fxSub{font-size:11px;color:var(--dim2);margin-top:5px;line-height:1.6}
-.fxAll{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:7px 10px}
-.fxAllLbl{font-size:11.5px;font-weight:700;color:var(--dim);white-space:nowrap}
-.fxAll .fxIn{flex:1 1 90px;max-width:340px}
-.fxRows{margin-top:9px;display:flex;flex-direction:column;gap:7px}
-.fxRow{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;flex-wrap:wrap}
-.fxCtry{display:flex;align-items:center;gap:6px;flex:1 1 96px;min-width:96px}
+.fxRows{margin-top:9px;display:grid;grid-template-columns:1fr;gap:7px}
+.fxRow{display:grid;grid-template-columns:minmax(105px,1fr) minmax(145px,1.25fr);align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.fxCtry{display:flex;align-items:center;gap:6px;min-width:0}
 .fxCtry img{width:21px;height:14px;border-radius:3px;object-fit:cover;display:block}
 .fxName{font-size:12px;font-weight:800;color:var(--txt)}
 .fxCode{font-size:9.5px;font-weight:800;color:var(--dim2);letter-spacing:.5px}
-.fxPair{display:flex;align-items:center;gap:5px;flex:2 1 210px;min-width:0}
-.fxIn{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:5px 7px;flex:1 1 80px;min-width:0}
-.fxIn input{font:inherit;font-size:13.5px;font-weight:800;color:var(--txt);background:transparent;border:0;outline:0;width:100%;min-width:0;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;padding:0}
+.fxIn{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-width:0}
+.fxIn input{font:inherit;font-size:14px;font-weight:800;color:var(--txt);background:transparent;border:0;outline:0;width:100%;min-width:0;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;padding:0}
 .fxIn input::placeholder{color:var(--dim2);font-weight:700}
 .fxIn:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .fxSym{font-size:10px;font-weight:800;color:var(--dim2);white-space:nowrap;flex:0 0 auto}
-.fxEq{color:var(--dim2);font-size:11px;font-weight:800;flex:0 0 auto}
-.fxRate{flex:1 1 100%;font-size:9.5px;color:var(--dim2);line-height:1.5;margin-top:1px}
+.fxRate{grid-column:2;font-size:9px;color:var(--dim2);line-height:1.4;margin-top:-4px}
 .fxMeta{margin-top:9px;font-size:10px;color:var(--dim2);line-height:1.7}
 .fxMeta.warn{color:var(--danger)}
-@media(max-width:520px){.fx{padding:12px}.fxRow{padding:6px 8px;gap:5px}.fxCtry{flex:0 0 auto;min-width:0;gap:5px}.fxName{font-size:11.5px}.fxCode{font-size:8.5px}.fxPair{flex:1 1 120px;gap:4px}.fxIn{padding:5px 5px}.fxIn input{font-size:12.5px}.fxSym{font-size:9px}.fxRate{font-size:9px;margin-top:0}}
-@media(min-width:900px){.fxRows{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.fx{padding:12px}.fxRow{grid-template-columns:minmax(0,1fr) minmax(125px,1.1fr);padding:7px 8px;gap:5px}.fxName{font-size:11.5px}.fxCode{font-size:8.5px}.fxIn{padding:5px 6px}.fxIn input{font-size:13px}.fxSym{font-size:9px}.fxRate{font-size:8.5px}}
+@media(min-width:900px){.fxRows{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -407,11 +402,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       <div class="fxTitle">حاسبة العملة</div>
       <button class="fxRefresh" id="fxRefresh" type="button">تحديث الأسعار</button>
     </div>
-    <div class="fxSub">اكتب بالدولار أو بعملة البلد، والرقم التاني بيتحسب لوحده.</div>
-    <label class="fxAll">
-      <span class="fxAllLbl">املأ الكل بالدولار</span>
-      <span class="fxIn"><span class="fxSym">$</span><input id="fxAll" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="املأ كل الدول بمبلغ بالدولار"></span>
-    </label>
+    <div class="fxSub">اكتب المبلغ في أي عملة، وكل العملات التانية هتتحدّث فورًا.</div>
     <div class="fxRows" id="fxRows"></div>
     <div class="fxMeta" id="fxMeta">بجيب سعر الصرف…</div>
   </section>
@@ -1235,9 +1226,11 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   ];
   var FX = {rates:null, ts:0, src:"", prec:"min", busy:false, failed:false};
   var fxRows = {};
+  var fxLastId = "usd";
+  var FX_ITEMS = COUNTRIES.map(function(c){ return {id:c.id, name:c.name, flag:FLAGS[c.id], code:CUR[c.id].code, sym:CUR[c.id].sym}; });
+  FX_ITEMS.push({id:"usd", name:"دولار أمريكي", flag:"", code:"USD", sym:"$"});
 
   var elFxRows = document.getElementById("fxRows");
-  var elFxAll = document.getElementById("fxAll");
   var elFxMeta = document.getElementById("fxMeta");
   var elFxRefresh = document.getElementById("fxRefresh");
 
@@ -1270,57 +1263,49 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
 
   function buildFx(){
     var frag = document.createDocumentFragment();
-    COUNTRIES.forEach(function(c){
-      var cur = CUR[c.id];
-      if(!cur) return;
+    FX_ITEMS.forEach(function(item){
       var row = document.createElement("div");
       row.className = "fxRow";
-      row.setAttribute("data-id", c.id);
+      row.setAttribute("data-id", item.id);
+      var flag = item.flag ? '<img src="' + item.flag + '" alt="" width="32" height="21">' : '';
       row.innerHTML =
-        '<div class="fxCtry"><img src="' + FLAGS[c.id] + '" alt="" width="320" height="213">' +
-          '<span class="fxName">' + c.name + '</span><span class="fxCode">' + cur.code + '</span></div>' +
-        '<div class="fxPair">' +
-          '<label class="fxIn"><span class="fxSym">$</span>' +
-            '<input class="fxUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="مبلغ بالدولار — ' + c.name + '"></label>' +
-          '<span class="fxEq">=</span>' +
-          '<label class="fxIn">' +
-            '<input class="fxLoc" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="مبلغ بعملة ' + c.name + '">' +
-            '<span class="fxSym">' + cur.sym + '</span></label>' +
-        '</div>' +
-        '<div class="fxRate">1$ = <bdi class="fxR">—</bdi> ' + cur.sym + '</div>';
-      var usd = row.querySelector(".fxUsd"), loc = row.querySelector(".fxLoc"), rateEl = row.querySelector(".fxR");
-      fxRows[c.id] = {usd:usd, loc:loc, rateEl:rateEl};
-      usd.addEventListener("input", function(){ fxFromUsd(c.id); });
-      loc.addEventListener("input", function(){ fxFromLoc(c.id); });
+        '<div class="fxCtry">' + flag +
+          '<span class="fxName">' + item.name + '</span><span class="fxCode">' + item.code + '</span></div>' +
+        '<label class="fxIn"><input class="fxAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ بعملة ' + item.name + '"><span class="fxSym">' + item.sym + '</span></label>' +
+        '<div class="fxRate">1$ = <bdi class="fxR">' + (item.id === "usd" ? "1" : "—") + '</bdi> ' + item.sym + '</div>';
+      var amount = row.querySelector(".fxAmount"), rateEl = row.querySelector(".fxR");
+      fxRows[item.id] = {amount:amount, rateEl:rateEl};
+      amount.addEventListener("input", function(){ fxFromCurrency(item.id); });
       frag.appendChild(row);
     });
     elFxRows.appendChild(frag);
   }
 
-  function fxFromUsd(id){
-    var r = fxRows[id];
-    if(!r) return;
-    var rate = fxRate(id), v = fxParse(r.usd.value);
-    r.loc.value = (isFinite(rate) && isFinite(v)) ? fxFmt(v * rate, CUR[id].code) : "";
-  }
-  function fxFromLoc(id){
-    var r = fxRows[id];
-    if(!r) return;
-    var rate = fxRate(id), v = fxParse(r.loc.value);
-    r.usd.value = (isFinite(rate) && isFinite(v)) ? fxFmt(v / rate, "USD") : "";
-  }
-  function fxRecalc(){
-    COUNTRIES.forEach(function(c){ if(fxRows[c.id]) fxFromUsd(c.id); });
-  }
-  function fxPaintRates(){
-    COUNTRIES.forEach(function(c){
-      var r = fxRows[c.id];
-      if(!r) return;
-      var rate = fxRate(c.id);
-      r.rateEl.textContent = isFinite(rate) ? fxFmt(rate, CUR[c.id].code) : "—";
-      r.loc.disabled = !isFinite(rate);
+  function fxItemRate(item){ return item.id === "usd" ? 1 : fxRate(item.id); }
+  function fxFromCurrency(id){
+    var source = fxRows[id];
+    if(!source) return;
+    fxLastId = id;
+    var sourceItem = FX_ITEMS.find(function(item){ return item.id === id; });
+    var sourceRate = fxItemRate(sourceItem), amount = fxParse(source.amount.value);
+    if(!isFinite(sourceRate) || !isFinite(amount)) return;
+    var usd = amount / sourceRate;
+    FX_ITEMS.forEach(function(item){
+      if(item.id === id) return;
+      var rate = fxItemRate(item), target = fxRows[item.id];
+      target.amount.value = isFinite(rate) ? fxFmt(usd * rate, item.code) : "";
     });
   }
+  function fxRecalc(){ fxFromCurrency(fxLastId); }
+  function fxPaintRates(){
+    FX_ITEMS.forEach(function(item){
+      var row = fxRows[item.id];
+      if(!row) return;
+      var rate = fxItemRate(item);
+      row.rateEl.textContent = isFinite(rate) ? fxFmt(rate, item.code) : "—";
+    });
+  }
+
   function fxPaintMeta(){
     if(!elFxMeta) return;
     if(!FX.rates){
@@ -1406,17 +1391,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     });
   }
 
-  if(elFxAll){
-    elFxAll.addEventListener("input", function(){
-      var v = elFxAll.value;
-      COUNTRIES.forEach(function(c){
-        var r = fxRows[c.id];
-        if(!r) return;
-        r.usd.value = v;
-        fxFromUsd(c.id);
-      });
-    });
-  }
+  // Every field is linked through USD; the last edited field remains the source after refresh.
   if(elFxRefresh){
     elFxRefresh.addEventListener("click", function(){
       var b = this;
@@ -1445,9 +1420,9 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     fetch: fxFetch,
     values: function(){
       var out = {};
-      COUNTRIES.forEach(function(c){
-        var r = fxRows[c.id];
-        if(r) out[c.id] = {code:CUR[c.id].code, usd:r.usd.value, local:r.loc.value, rate:fxRate(c.id)};
+      FX_ITEMS.forEach(function(item){
+        var r = fxRows[item.id];
+        if(r) out[item.id] = {code:item.code, amount:r.amount.value, rate:fxItemRate(item)};
       });
       return out;
     }
