@@ -463,6 +463,12 @@ body{
            "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
+  function nowInputValue(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+           "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
   function targetTime(){
     var now = Date.now();
     if(delay === "30") return now + 30 * 60000;
@@ -818,7 +824,7 @@ body{
   });
 
   /* ---------- boot ---------- */
-  el.customAt.min = defaultCustomValue();
+  el.customAt.min = nowInputValue();
   el.customAt.value = defaultCustomValue();
   render();
   syncPermLine();
