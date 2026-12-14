@@ -1,0 +1,99 @@
+/* currency-under-cards.js
+   Puts each country's currency field under its own card, and one wide dollar
+   field under the whole row. It only moves the fields the page already built,
+   so the page's own linked converter (window.__mtqFx) keeps doing the maths:
+   edit any field and all the others follow. */
+(function () {
+  "use strict";
+  if (window.__ccUnderCards) return;
+  window.__ccUnderCards = true;
+
+  var IDS = ["eg", "sa", "ae", "kw", "qa", "bh", "om"];
+
+  var CSS = [
+    ".ccWrap{display:flex;flex-direction:column;gap:6px;min-width:0}",
+    ".ccWrap>.card{width:100%}",
+    ".ccWrap .ccField{width:100%;padding:6px 7px;border-radius:11px;background:var(--card2);border:1px solid var(--line);gap:3px}",
+    ".ccWrap .ccField input{font-size:14px;font-weight:800;text-align:center}",
+    ".ccWrap .ccField .fxSym{font-size:9px}",
+    ".ccRate{margin:0;text-align:center;font-size:8.5px;line-height:1.35;color:var(--dim2);direction:ltr}",
+    ".ccRate bdi{font-variant-numeric:tabular-nums}",
+    ".usdBar{margin-top:10px;background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;box-shadow:var(--shadow)}",
+    ".usdTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}",
+    ".usdTitle{font-size:12.5px;font-weight:800;color:var(--txt)}",
+    ".usdBar .usdField{width:100%;margin-top:7px;padding:8px 10px}",
+    ".usdBar .usdField input{font-size:16px;text-align:center}",
+    ".usdBar .fxMeta{margin-top:7px}"
+  ].join("\n");
+
+  function build() {
+    var grid = document.getElementById("grid");
+    var fxRows = document.getElementById("fxRows");
+    var fxSec = document.getElementById("fx");
+    var meta = document.getElementById("fxMeta");
+    var refresh = document.getElementById("fxRefresh");
+    if (!grid || !fxRows || !fxSec || !window.__mtqFx) return false;
+    if (grid.querySelector(".ccWrap")) return true;
+
+    var st = document.createElement("style");
+    st.id = "ccStyle";
+    st.textContent = CSS;
+    document.head.appendChild(st);
+
+    IDS.forEach(function (id) {
+      var card = grid.querySelector('.card[data-id="' + id + '"]');
+      var row = fxRows.querySelector('.fxRow[data-id="' + id + '"]');
+      if (!card || !card.parentNode) return;
+      var wrap = document.createElement("div");
+      wrap.className = "ccWrap";
+      wrap.setAttribute("data-id", id);
+      card.parentNode.insertBefore(wrap, card);
+      wrap.appendChild(card);
+      if (!row) return;
+      var field = row.querySelector("label.fxIn");
+      if (field) {
+        field.classList.add("ccField");
+        wrap.appendChild(field);
+      }
+      var rate = row.querySelector(".fxRate");
+      if (rate) {
+        rate.classList.add("ccRate");
+        wrap.appendChild(rate);
+      }
+    });
+
+    var usdRow = fxRows.querySelector('.fxRow[data-id="usd"]');
+    var bar = document.createElement("section");
+    bar.className = "usdBar";
+    bar.id = "usdBar";
+    bar.innerHTML = '<div class="usdTop"><span class="usdTitle">دولار أمريكي <span class="fxCode">USD</span></span></div>';
+    var top = bar.querySelector(".usdTop");
+    if (refresh && refresh.parentNode) {
+      refresh.parentNode.removeChild(refresh);
+      top.appendChild(refresh);
+    }
+    if (usdRow) {
+      var uf = usdRow.querySelector("label.fxIn");
+      if (uf) {
+        uf.classList.add("usdField");
+        bar.appendChild(uf);
+      }
+    }
+    if (meta && meta.parentNode) {
+      meta.parentNode.removeChild(meta);
+      bar.appendChild(meta);
+    }
+    if (grid.parentNode) grid.parentNode.insertBefore(bar, grid.nextSibling);
+
+    if (fxSec.parentNode) fxSec.parentNode.removeChild(fxSec);
+    return true;
+  }
+
+  if (!build()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (build() || tries > 60) clearInterval(iv);
+    }, 100);
+  }
+})();
