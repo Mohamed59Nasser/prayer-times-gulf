@@ -92,8 +92,9 @@
     // Show full currency names beside each amount, retaining short symbols on the rate line.
     var names = {eg:"جنيه مصري",sa:"ريال سعودي",ae:"درهم إماراتي",kw:"دينار كويتي",qa:"ريال قطري",bh:"دينار بحريني",om:"ريال عماني",usd:"دولار أمريكي"};
     Object.keys(names).forEach(function (id) {
-      var row = fxRows.querySelector('.fxRow[data-id="' + id + '"]');
-      var unit = row && row.querySelector(".fxIn .fxSym");
+      var wrap = document.querySelector('.ccWrap[data-id="' + id + '"]');
+      var unit = wrap && wrap.querySelector(".fxSym");
+      if (id === "usd") unit = document.querySelector(".usdField .fxSym");
       if (unit) unit.textContent = names[id];
     });
 
@@ -103,7 +104,7 @@
       document.addEventListener("input", function (event) {
         var input = event.target;
         if (!input || !input.classList || !input.classList.contains("fxAmount") || input.value.trim() !== "") return;
-        fxRows.querySelectorAll(".fxAmount").forEach(function (field) { field.value = "0"; });
+        document.querySelectorAll(".fxAmount").forEach(function (field) { field.value = "0"; });
       }, true);
     }
     return true;
