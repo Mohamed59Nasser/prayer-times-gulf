@@ -302,11 +302,6 @@ table.ptbl td.cellnext{color:var(--accent);font-weight:800}
   font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
 }
 .refresh:active{transform:scale(.995)}
-.remlink{display:flex;align-items:center;gap:10px;margin-top:14px;padding:13px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--txt);text-decoration:none}
-.remlink:active{transform:scale(.995)}
-.remlink .rl-t{display:block;font-size:13.5px;font-weight:800}
-.remlink .rl-s{display:block;font-size:11px;color:var(--dim);margin-top:2px}
-.remlink .rl-a{margin-inline-start:auto;color:var(--accent);font-size:17px;line-height:1}
 
 /* ---------- sheet ---------- */
 .sheet{position:fixed;inset:0;z-index:50;display:none;background:rgba(3,7,14,.66);backdrop-filter:blur(3px)}
@@ -447,13 +442,7 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   </div>
   <button class="refresh" id="refreshBtn">تحديث المواقيت</button>
 
-  <a class="remlink" href="reminders.html">
-    <span>
-      <span class="rl-t">تذكير عميل</span>
-      <span class="rl-s">ضيف تذكير مكالمة لعميل وتابع التذكيرات</span>
-    </span>
-    <span class="rl-a" aria-hidden="true">‹</span>
-  </a>
+  <div id="reminders"></div>
 </div>
 
 <div class="sheet" id="sheet" aria-hidden="true">
@@ -1469,5 +1458,6 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
 })();
 </script>
 <script src="currency-under-cards.js?v=b3afd54"></script>
+<script src="reminders-core.js?v=1"></script>
 </body>
 </html>
