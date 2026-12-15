@@ -521,10 +521,15 @@
   /* ---------- المحرك ---------- */
   var busy = false;
 
-  function claimAndFire(r) {
+  function claimAndFire(r, deferred) {
     var key = CLAIM + r.id;
     var other = readClaim(key);
     if (other && other.tab !== TAB) return;   /* تاب تاني بيطلّع التنبيه ده */
+    /* تاب في الخلفية يستنى شوية، عشان التاب اللي قدام المستخدم ياخد التنبيه */
+    if (!deferred && document.hidden) {
+      setTimeout(function () { claimAndFire(r, true); }, 1500);
+      return;
+    }
     writeClaim(key, { tab: TAB, ts: Date.now() });
     setTimeout(function () {
       var now = readClaim(key);
