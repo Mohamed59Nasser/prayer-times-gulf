@@ -1219,14 +1219,16 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     om:{code:"OMR", sym:"ر.ع"}
   };
   var FX_KEY = "mtq.fx";
-  var FX_TTL = 30*60*1000;
+  var FX_TTL = 10*60*1000;          // إعادة السحب كل 10 دقايق لو الصفحة فاضلة مفتوحة
+  var FX_STALE_MS = 48*60*60*1000;  // مصدر راجع بتاريخ أقدم من كده = بيانات قديمة، نجرّب اللي بعده
+  var FX_TIMEOUT_MS = 9000;         // مهلة كل مصدر على حدة
   // مصادر مجانية من غير مفتاح، بالترتيب: لو الأول وقع نجرّب التاني
   var FX_URLS = [
     {name:"open.er-api.com", kind:"erapi", url:"https://open.er-api.com/v6/latest/USD"},
     {name:"currency-api", kind:"fawaz", url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"},
     {name:"currency-api", kind:"fawaz", url:"https://latest.currency-api.pages.dev/v1/currencies/usd.json"}
   ];
-  var FX = {rates:null, ts:0, src:"", prec:"min", busy:false, failed:false};
+  var FX = {rates:null, ts:0, fetchedAt:0, src:"", prec:"min", busy:false, failed:false};
   var fxRows = {};
   var fxLastId = "usd";
   var FX_ITEMS = COUNTRIES.map(function(c){ return {id:c.id, name:c.name, flag:FLAGS[c.id], code:CUR[c.id].code, sym:CUR[c.id].sym}; });
@@ -1308,30 +1310,44 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     });
   }
 
+  // وقت المصدر نفسه (مش وقت فتح الصفحة). لو المصدر بيطلّع تاريخ بس بنقول كده.
+  function fxWhenText(ts, prec){
+    var today = dayKeyIn(HOME_TZ, new Date(ts)) === dayKeyIn(HOME_TZ, new Date(nowMs()));
+    if(prec === "day") return fmtDate(ts, HOME_TZ, false);
+    return today ? ("النهاردة " + fmtTime(ts, HOME_TZ, false)) : (fmtDate(ts, HOME_TZ, false) + " " + fmtTime(ts, HOME_TZ, false));
+  }
+  function fxFetchedText(){
+    return FX.fetchedAt ? (fxWhenText(FX.fetchedAt, "min") + " بتوقيت القاهرة") : "";
+  }
   function fxPaintMeta(){
     if(!elFxMeta) return;
-    if(!FX.rates){
-      elFxMeta.className = "fxMeta warn";
-      elFxMeta.textContent = FX.failed
-        ? "مش قادر أجيب سعر الصرف دلوقتي — المحوّل هيشتغل أول ما النت يرجع."
+    var cached = fxFetchedText();
+    if(FX.busy){
+      elFxMeta.className = "fxMeta";
+      elFxMeta.textContent = FX.rates
+        ? ("بحدّث سعر الصرف… واللي معروض دلوقتي أسعار محفوظة" + (cached ? (" اتجابت " + cached) : "") + ".")
         : "بجيب سعر الصرف…";
       return;
     }
-    var today = dayKeyIn(HOME_TZ, new Date(FX.ts)) === dayKeyIn(HOME_TZ, new Date(nowMs()));
-    var when;
-    if(FX.prec === "day") when = fmtDate(FX.ts, HOME_TZ, false);
-    else when = (today ? ("النهاردة " + fmtTime(FX.ts, HOME_TZ, false)) : (fmtDate(FX.ts, HOME_TZ, false) + " " + fmtTime(FX.ts, HOME_TZ, false)));
-    var suffix = (FX.prec === "day") ? "" : " بتوقيت القاهرة";
+    if(!FX.rates){
+      elFxMeta.className = "fxMeta warn";
+      elFxMeta.textContent = "مش قادر أجيب سعر الصرف دلوقتي — المحوّل هيشتغل أول ما النت يرجع.";
+      return;
+    }
     if(FX.failed){
       elFxMeta.className = "fxMeta warn";
-      elFxMeta.textContent = "مش قادر أوصل لمصدر الأسعار دلوقتي — بستخدم آخر أسعار محفوظة (" + when + suffix + ").";
-    } else {
-      elFxMeta.className = "fxMeta";
-      elFxMeta.textContent = "سعر الصرف محدّث: " + when + suffix + " · المصدر: " + FX.src;
+      elFxMeta.textContent = "مش قادر أوصل لمصدر الأسعار دلوقتي. اللي معروض أسعار محفوظة" +
+        (cached ? (" اتجابت " + cached) : "") +
+        "، ومصدرها محدّثه " + fxWhenText(FX.ts, FX.prec) + (FX.prec === "day" ? "" : " بتوقيت القاهرة") + ".";
+      return;
     }
+    elFxMeta.className = "fxMeta";
+    elFxMeta.textContent = (FX.prec === "day")
+      ? ("آخر تحديث للأسعار: " + fxWhenText(FX.ts, FX.prec) + " (المصدر بيطلّع التاريخ بس) · المصدر: " + FX.src)
+      : ("آخر تحديث للأسعار: " + fxWhenText(FX.ts, FX.prec) + " بتوقيت القاهرة · المصدر: " + FX.src);
   }
   function fxStore(){
-    try{ localStorage.setItem(FX_KEY, JSON.stringify({ts:FX.ts, src:FX.src, prec:FX.prec, rates:FX.rates})); }catch(e){}
+    try{ localStorage.setItem(FX_KEY, JSON.stringify({ts:FX.ts, fetchedAt:FX.fetchedAt, src:FX.src, prec:FX.prec, rates:FX.rates})); }catch(e){}
   }
   function fxLoad(){
     try{
@@ -1339,7 +1355,8 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
       if(!raw) return false;
       var o = JSON.parse(raw);
       if(!o || !o.rates || !o.ts) return false;
-      FX.rates = o.rates; FX.ts = o.ts; FX.src = o.src || "أسعار محفوظة"; FX.prec = o.prec || "min";
+      FX.rates = o.rates; FX.ts = o.ts; FX.fetchedAt = o.fetchedAt || 0;
+      FX.src = o.src || "أسعار محفوظة"; FX.prec = o.prec || "min";
       return true;
     }catch(e){ return false; }
   }
@@ -1359,12 +1376,16 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     }
     return null;
   }
+  // كسر الكاش: الرابط بيتغيّر في كل سحب عشان مفيش CDN أو متصفح يرجّع نسخة قديمة
+  function fxBust(url){
+    return url + (url.indexOf("?") > -1 ? "&" : "?") + "cb=" + Date.now();
+  }
   function fxFetchUrl(item){
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
-    var opts = {cache:"no-store"};
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, FX_TIMEOUT_MS) : null;
+    var opts = {cache:"no-store", headers:{"Accept":"application/json"}};
     if(ctrl) opts.signal = ctrl.signal;
-    return fetch(item.url, opts).then(function(r){
+    return fetch(fxBust(item.url), opts).then(function(r){
       if(timer) clearTimeout(timer);
       if(!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
@@ -1377,15 +1398,23 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
   function fxFetch(){
     if(FX.busy) return Promise.resolve();
     FX.busy = true;
+    fxPaintMeta();
     var i = 0;
     function attempt(){
       if(i >= FX_URLS.length) return Promise.reject(new Error("every rate source failed"));
       var item = FX_URLS[i++];
-      return fxFetchUrl(item).catch(function(){ return attempt(); });
+      return fxFetchUrl(item).then(function(res){
+        // مصدر راجع بتاريخ قديم = مش سعر النهاردة، نجرّب اللي بعده بدل ما نعرضه
+        if(!res || !res.norm || !(res.norm.ts > 0) || (Date.now() - res.norm.ts) > FX_STALE_MS){
+          throw new Error("stale payload");
+        }
+        return res;
+      }).catch(function(){ return attempt(); });
     }
     return attempt().then(function(res){
       FX.busy = false; FX.failed = false;
-      FX.rates = res.norm.rates; FX.ts = res.norm.ts; FX.src = res.name; FX.prec = res.norm.prec || "min";
+      FX.rates = res.norm.rates; FX.ts = res.norm.ts; FX.src = res.name;
+      FX.prec = res.norm.prec || "min"; FX.fetchedAt = Date.now();
       fxStore(); fxPaintRates(); fxRecalc(); fxPaintMeta();
     }, function(){
       FX.busy = false; FX.failed = true;
@@ -1405,8 +1434,11 @@ table.times tr.prayernow td.pn,table.times tr.prayernow td.pv{color:var(--danger
     });
   }
   window.addEventListener("online", function(){ fxFetch(); });
+  // رجوع للتاب أو رجوع بزر الرجوع (bfcache) = سحب جديد فورًا
+  window.addEventListener("focus", function(){ if((Date.now() - FX.fetchedAt) > 60*1000) fxFetch(); });
+  window.addEventListener("pageshow", function(e){ if(e.persisted) fxFetch(); });
   document.addEventListener("visibilitychange", function(){
-    if(!document.hidden && (Date.now() - FX.ts) > FX_TTL) fxFetch();
+    if(!document.hidden && (Date.now() - FX.fetchedAt) > FX_TTL) fxFetch();
   });
 
   buildFx();
